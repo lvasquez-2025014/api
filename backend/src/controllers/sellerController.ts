@@ -116,6 +116,7 @@ export const generateLicenses = async (req: AuthRequest, res: Response) => {
       appId: app.ownerId,
     });
     generated.push({
+      _id: (newLicense._id as any).toString(),
       id: (newLicense._id as any).toString(),
       key: newLicense.key,
       durationDays: newLicense.durationDays,
@@ -135,6 +136,7 @@ export const getLicenses = async (req: Request, res: Response) => {
 
   const appLicenses = await LicenseModel.find({ appId: app.ownerId }).lean();
   res.status(200).json({ licenses: appLicenses.map(l => ({
+    _id: (l._id as any).toString(),
     id: (l._id as any).toString(),
     key: l.key,
     durationDays: l.durationDays,
