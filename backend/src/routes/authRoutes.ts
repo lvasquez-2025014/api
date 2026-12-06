@@ -24,7 +24,7 @@ router.post('/login', async (req, res) => {
 
     const token = generateToken({ id: account._id.toString(), username: account.username, role: account.role as 'owner' | 'seller' });
     setTokenCookie(res, token);
-    res.json({ user: { id: account._id, username: account.username, email: account.email, role: account.role } });
+    res.json({ token, user: { id: account._id, username: account.username, email: account.email, role: account.role } });
   } catch (err: any) {
     res.status(500).json({ message: 'Internal server error' });
   }

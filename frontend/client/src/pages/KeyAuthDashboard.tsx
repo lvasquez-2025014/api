@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from "react";
 import { useLocation } from "wouter";
-import { API_URL } from "../lib/authApi";
+import { API_URL, getAuthHeaders } from "../lib/authApi";
 import { useAuth } from "../contexts/AuthContext";
 
 type IconName = "apps" | "license" | "users" | "token" | "sub" | "chat" | "session" | "webhook" | "file" | "variable" | "settings" | "eye" | "eyeOff" | "copy" | "search" | "plus" | "filter" | "chevron" | "check" | "ban" | "trash" | "edit" | "pause" | "play" | "logo" | "refresh" | "x" | "save" | "key" | "shield" | "clock" | "download" | "upload" | "link" | "zap" | "activity" | "terminal" | "database" | "globe" | "lock" | "unlock" | "arrowLeft" | "logOut";
@@ -128,7 +128,10 @@ export default function KeyAuthDashboard() {
 
   const fetchSellers = useCallback(async () => {
     try {
-      const res = await fetch(`${API_URL}/api/v1/seller-management`, { credentials: 'include' });
+      const res = await fetch(`${API_URL}/api/v1/seller-management`, {
+        headers: { ...getAuthHeaders() },
+        credentials: 'include',
+      });
       const data = await res.json();
       setSellers(data.sellers || []);
     } catch (err) { console.error(err); }
@@ -140,7 +143,10 @@ export default function KeyAuthDashboard() {
   const fetchBans = useCallback(async () => {
     setBansLoading(true);
     try {
-      const res = await fetch(`${API_URL}/api/v1/bans`, { credentials: 'include' });
+      const res = await fetch(`${API_URL}/api/v1/bans`, {
+        headers: { ...getAuthHeaders() },
+        credentials: 'include',
+      });
       const data = await res.json();
       setBans(Array.isArray(data) ? data : []);
     } catch { }
@@ -153,7 +159,7 @@ export default function KeyAuthDashboard() {
     try {
       await fetch(`${API_URL}/api/v1/bans/unban`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...getAuthHeaders() },
         credentials: 'include',
         body: JSON.stringify({ ip }),
       });
@@ -166,7 +172,7 @@ export default function KeyAuthDashboard() {
     try {
       const res = await fetch(`${API_URL}/api/v1/bans/ban`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...getAuthHeaders() },
         credentials: 'include',
         body: JSON.stringify({ ip: banIpInput.trim(), reason: "Manually banned by owner" }),
       });
@@ -183,7 +189,7 @@ export default function KeyAuthDashboard() {
     try {
       const res = await fetch(`${API_URL}/api/v1/seller-management`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...getAuthHeaders() },
         credentials: 'include',
         body: JSON.stringify({ username: newUsername.trim(), email: newEmail.trim(), password: newPassword }),
       });
@@ -199,7 +205,11 @@ export default function KeyAuthDashboard() {
     e.stopPropagation();
     if (!window.confirm(`Delete seller "${seller.username}" and their app?`)) return;
     try {
-      await fetch(`${API_URL}/api/v1/seller-management/${seller._id}`, { method: "DELETE", credentials: 'include' });
+      await fetch(`${API_URL}/api/v1/seller-management/${seller._id}`, {
+        method: "DELETE",
+        headers: { ...getAuthHeaders() },
+        credentials: 'include',
+      });
       setSellers(prev => prev.filter(s => s._id !== seller._id));
     } catch (err) { console.error(err); }
   };

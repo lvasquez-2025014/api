@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from "react";
 import { useRoute, useLocation } from "wouter";
-import { API_URL } from "../lib/authApi";
+import { API_URL, getAuthHeaders } from "../lib/authApi";
 
 type IconName = "apps" | "license" | "users" | "token" | "sub" | "chat" | "session" | "webhook" | "file" | "variable" | "settings" | "eye" | "eyeOff" | "copy" | "search" | "plus" | "filter" | "chevron" | "check" | "ban" | "trash" | "edit" | "pause" | "play" | "logo" | "refresh" | "x" | "save" | "key" | "shield" | "clock" | "download" | "upload" | "link" | "zap" | "activity" | "terminal" | "database" | "globe" | "lock" | "unlock" | "arrowLeft" | "info" | "resources";
 
@@ -556,7 +556,10 @@ export default function SellerDetailPage() {
   const fetchApp = useCallback(async () => {
     if (!sellerId) return;
     try {
-      const res = await fetch(`${API_URL}/api/v1/seller-management/${sellerId}/app`, { credentials: 'include' });
+      const res = await fetch(`${API_URL}/api/v1/seller-management/${sellerId}/app`, {
+        headers: { ...getAuthHeaders() },
+        credentials: 'include',
+      });
       if (res.ok) { const data = await res.json(); setApp(data.app); }
     } catch (err) { console.error(err); }
     setLoading(false);
@@ -570,7 +573,7 @@ export default function SellerDetailPage() {
     try {
       const res = await fetch(`${API_URL}/api/v1/seller-management/${sellerId}/app`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...getAuthHeaders() },
         credentials: 'include',
         body: JSON.stringify({ name: appName.trim() }),
       });

@@ -8,6 +8,7 @@ function getApiUrl(): string {
 export const API_URL = getApiUrl();
 
 interface AuthResponse {
+  token?: string;
   user: { id: string; username: string; email: string; role: 'owner' | 'seller' };
 }
 
@@ -31,6 +32,7 @@ export async function login(username: string, password: string): Promise<AuthRes
   });
   const data = await res.json();
   if (!res.ok) throw new Error(data.message || 'Login failed');
+  if (data.token) localStorage.setItem('auth_token', data.token);
   localStorage.setItem('user', JSON.stringify(data.user));
   return data;
 }
@@ -49,7 +51,13 @@ export async function register(username: string, email: string, password: string
 
 export function logout() {
   localStorage.removeItem('user');
+  localStorage.removeItem('auth_token');
   fetch(`${API_URL}/api/auth/logout`, { method: 'POST', credentials: 'include' });
+}
+
+export function getAuthHeaders(): Record<string, string> {
+  const token = localStorage.getItem('auth_token');
+  return token ? { Authorization: `Bearer ${token}` } : {};
 }
 
 export function getUser(): { id: string; username: string; email: string; role: 'owner' | 'seller' } | null {
