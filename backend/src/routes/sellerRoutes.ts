@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { sellerAuth } from '../middlewares/sellerAuth';
 import {
   getApps, createApp, updateApp, deleteApp,
-  generateLicenses, getLicenses, deleteLicense,
+  generateLicenses, getLicenses, deleteLicense, deleteLicensesBulk,
   getUsers, createUser, banUser, deleteUser,
   getTokens, revokeToken,
   getSubscriptions, createSubscription, deleteSubscription,
@@ -26,6 +26,7 @@ router.delete('/apps', sellerAuth, deleteApp);
 // Licenses
 router.post('/licenses/generate', sellerAuth, generateLicenses);
 router.get('/licenses', sellerAuth, getLicenses);
+router.post('/licenses/bulk-delete', sellerAuth, deleteLicensesBulk);
 router.delete('/licenses/:id', sellerAuth, deleteLicense);
 
 // Users

@@ -30,6 +30,21 @@ export const postSellerData = async (endpoint: string, data: any, ownerId: strin
   return response.json();
 };
 
+export const deleteSellerData = async (endpoint: string, ownerId: string, secret: string) => {
+  const response = await fetch(`${API_BASE_URL}/api/v1/seller/${endpoint}`, {
+    method: "DELETE",
+    headers: {
+      "x-owner-id": ownerId,
+      "x-secret": secret,
+      "Content-Type": "application/json",
+    },
+  });
+  if (!response.ok) {
+    throw new Error(`HTTP error! status: ${response.status}`);
+  }
+  return response.json();
+};
+
 export const postClientData = async (endpoint: string, data: any) => {
   const response = await fetch(`${API_BASE_URL}/api/v1/client/${endpoint}`, {
     method: "POST",

@@ -6,7 +6,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Badge } from '@/components/ui/badge';
 import { MoreVertical, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
-import { fetchSellerData } from '@/api';
+import { fetchSellerData, deleteSellerData } from '@/api';
 
 interface User {
   id: string;
@@ -28,8 +28,9 @@ export default function Users() {
     setLoading(true);
     try {
       const data = await fetchSellerData('users', ownerId, secret);
-      setUsers(data.map((user: any) => ({
-        id: user.id,
+      const list = Array.isArray(data) ? data : (data.users || []);
+      setUsers(list.map((user: any) => ({
+        id: user.id || user._id,
         username: user.username,
         status: user.status,
         lastLogin: new Date(user.lastLogin).toLocaleDateString(),
@@ -48,9 +49,15 @@ export default function Users() {
     loadUsers();
   }, []);
 
-  const handleDeleteUser = (_id: string) => {
-    toast.success('Usuario eliminado');
-    // Aquí se conectaría con la API real para eliminar el usuario
+  const handleDeleteUser = async (id: string) => {
+    try {
+      await deleteSellerData(`users/${encodeURIComponent(id)}`, ownerId, secret);
+      setUsers((prev) => prev.filter((u) => u.id !== id));
+      toast.success('Usuario eliminado');
+    } catch (error) {
+      console.error('Error deleting user:', error);
+      toast.error('Error al eliminar el usuario.');
+    }
   };
 
   const getStatusColor = (status: string) => {

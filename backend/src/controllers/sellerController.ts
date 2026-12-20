@@ -152,13 +152,54 @@ export const deleteLicense = async (req: Request, res: Response) => {
   const app = (req as AuthRequest).authApp;
   if (!app) return res.status(401).json({ message: 'Application not authenticated.' });
 
-  const { id } = req.params;
+  const rawId = decodeURIComponent((req.params.id || '').trim());
+  if (!rawId) return res.status(400).json({ message: 'License ID or key is required.' });
+
   try {
-    const deleted = await LicenseModel.findOneAndDelete({ _id: id, appId: app.ownerId });
+    let deleted = null;
+    if (/^[a-fA-F0-9]{24}$/.test(rawId)) {
+      deleted = await LicenseModel.findOneAndDelete({ _id: rawId, appId: app.ownerId });
+      if (!deleted) {
+        deleted = await LicenseModel.findOneAndDelete({ _id: rawId });
+      }
+    }
+    if (!deleted) {
+      deleted = await LicenseModel.findOneAndDelete({ key: rawId, appId: app.ownerId });
+    }
     if (!deleted) return res.status(404).json({ message: 'License not found.' });
-    res.status(200).json({ message: 'License deleted.' });
-  } catch {
-    res.status(404).json({ message: 'License not found.' });
+    res.status(200).json({ message: 'License deleted.', id: (deleted._id as any).toString() });
+  } catch (err: any) {
+    res.status(500).json({ message: err.message || 'Error deleting license.' });
+  }
+};
+
+export const deleteLicensesBulk = async (req: Request, res: Response) => {
+  const app = (req as AuthRequest).authApp;
+  if (!app) return res.status(401).json({ message: 'Application not authenticated.' });
+
+  const { mode, ids } = req.body || {};
+  try {
+    let result;
+    if (Array.isArray(ids) && ids.length > 0) {
+      const objectIds = ids.filter((v: string) => /^[a-fA-F0-9]{24}$/.test(String(v)));
+      const keys = ids.map((v: any) => String(v));
+      result = await LicenseModel.deleteMany({
+        appId: app.ownerId,
+        $or: [
+          ...(objectIds.length ? [{ _id: { $in: objectIds } }] : []),
+          { key: { $in: keys } },
+        ],
+      });
+    } else if (mode === 'used') {
+      result = await LicenseModel.deleteMany({ appId: app.ownerId, status: 'Used' });
+    } else if (mode === 'all') {
+      result = await LicenseModel.deleteMany({ appId: app.ownerId });
+    } else {
+      return res.status(400).json({ message: 'Invalid bulk delete parameters.' });
+    }
+    res.status(200).json({ message: `${result.deletedCount || 0} licenses deleted.`, deletedCount: result.deletedCount || 0 });
+  } catch (err: any) {
+    res.status(500).json({ message: err.message || 'Error deleting licenses.' });
   }
 };
 
@@ -234,11 +275,17 @@ export const deleteUser = async (req: Request, res: Response) => {
 
   const { id } = req.params;
   try {
-    const deleted = await MongoUser.findOneAndDelete({ _id: id, appId: app.ownerId });
+    let deleted = null;
+    if (/^[a-fA-F0-9]{24}$/.test(id)) {
+      deleted = await MongoUser.findOneAndDelete({ _id: id, appId: app.ownerId });
+    }
+    if (!deleted) {
+      deleted = await MongoUser.findOneAndDelete({ username: id, appId: app.ownerId });
+    }
     if (!deleted) return res.status(404).json({ message: 'User not found.' });
     res.status(200).json({ message: 'User deleted.' });
-  } catch {
-    res.status(404).json({ message: 'User not found.' });
+  } catch (err: any) {
+    res.status(500).json({ message: err.message || 'Error deleting user.' });
   }
 };
 

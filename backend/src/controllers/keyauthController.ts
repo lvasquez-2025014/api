@@ -213,11 +213,27 @@ async function handleLicense(app: any, params: Record<string, string>, initIv: s
 
   const enckey = session.enckey;
   const licenseKey = keyauthDecrypt(params['key'] || '', enckey, initIv);
+  const hwid = keyauthDecrypt(params['hwid'] || '', enckey, initIv);
 
   const license = await LicenseModel.findOne({ key: licenseKey, appId: app.ownerId });
   if (!license) return sendError(res, 'License not found', enckey, initIv);
 
   const expiryTimestamp = Math.floor(new Date(license.expiresAt).getTime() / 1000);
+  if (expiryTimestamp * 1000 <= Date.now()) {
+    return sendError(res, 'License expired', enckey, initIv);
+  }
+
+  if (license.status === 'Used') {
+    if (license.hwid && hwid && license.hwid !== hwid) {
+      return sendError(res, 'HWID mismatch', enckey, initIv);
+    }
+  } else {
+    license.status = 'Used';
+    if (hwid) {
+      license.hwid = hwid;
+    }
+    await license.save();
+  }
 
   const response = buildResponse({
     success: true,
